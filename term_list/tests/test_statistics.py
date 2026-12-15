@@ -18,7 +18,7 @@ from term_list.functions import (
     mäta_unikt_besök,
     unique_visits_over_time,
     views_over_time,
-    views_per_country,
+    visits_per_country,
 )
 from term_list.models import DailySalt, MetadataSearchTrack, UniqueVisit
 from term_list.tests.factories import ConceptFactory, DictionaryFactory
@@ -123,16 +123,17 @@ class TestVisitorCountry:
 
         assert besökare_land(request) is None
 
-    def test_views_per_country_most_first(self, concept):
-        """Views are counted per country, with unknown countries as None."""
-        log_view(concept.id, datetime(2026, 10, 1, 9, 0), country="SE")
-        log_view(concept.id, datetime(2026, 10, 1, 10, 0), country="SE")
-        log_view(concept.id, datetime(2026, 10, 1, 11, 0), country="NO")
-        log_view(concept.id, datetime(2026, 10, 1, 12, 0))
+    def test_visits_per_country_counts_unique_visits(self):
+        """Unique visits are counted per country; unknown comes last and visits without a country value are left out."""
+        UniqueVisit.objects.create(date=date(2026, 10, 1), visitor_hash="a", country="SE")
+        UniqueVisit.objects.create(date=date(2026, 10, 1), visitor_hash="b", country="SE")
+        UniqueVisit.objects.create(date=date(2026, 10, 1), visitor_hash="c", country="NO")
+        UniqueVisit.objects.create(date=date(2026, 10, 1), visitor_hash="d", country="")
+        UniqueVisit.objects.create(date=date(2026, 10, 1), visitor_hash="e")
 
-        result = views_per_country(date(2026, 10, 1), date(2026, 10, 1))
+        result = visits_per_country(date(2026, 10, 1), date(2026, 10, 1))
 
-        assert result == [("SE", 2), ("NO", 1), (None, 1)]
+        assert result == [("SE", 2), ("NO", 1), ("", 1)]
 
 
 class TestMostViewedConcepts:
@@ -239,6 +240,18 @@ class TestRecordUniqueVisit:
         mäta_unikt_besök(visitor_request(ip="192.0.2.2"))
 
         assert UniqueVisit.objects.count() == 2
+
+    def test_visit_stores_the_country(self):
+        """A visit from a Swedish IP is stored with country SE."""
+        mäta_unikt_besök(visitor_request(ip="195.67.0.1"))
+
+        assert UniqueVisit.objects.get().country == "SE"
+
+    def test_visit_with_unknown_country_stores_empty_string(self):
+        """A visit whose country can't be looked up is stored with an empty country."""
+        mäta_unikt_besök(visitor_request(ip="127.0.0.1"))
+
+        assert UniqueVisit.objects.get().country == ""
 
     @pytest.mark.parametrize("user_agent", ["Googlebot/2.1", "YandexBot", "SomeCrawler", "Baiduspider", ""])
     def test_bots_and_missing_user_agent_are_skipped(self, user_agent):

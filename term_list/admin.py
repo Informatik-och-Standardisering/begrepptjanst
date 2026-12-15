@@ -51,7 +51,7 @@ from term_list.functions import (
     most_viewed_dictionaries,
     unique_visits_over_time,
     views_over_time,
-    views_per_country,
+    visits_per_country,
 )
 from term_list.models import (
     STATUS_CHOICES,
@@ -337,7 +337,7 @@ class MetadataSearchTrackAdmin(admin.ModelAdmin):
             from_date, to_date = form.cleaned_data["from_date"], form.cleaned_data["to_date"]
             top_concepts = most_viewed_concepts(from_date, to_date)
             top_dictionaries = most_viewed_dictionaries(from_date, to_date)
-            top_countries = views_per_country(from_date, to_date)
+            top_countries = visits_per_country(from_date, to_date)
 
             default_interval, allowed_intervals = interval_choices(from_date, to_date)
             interval = form.cleaned_data["interval"]

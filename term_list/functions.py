@@ -7,7 +7,7 @@ from datetime import date, timedelta
 from pathlib import Path
 
 import maxminddb
-from django.db.models import Count, F
+from django.db.models import Count
 from django.db.models.functions import TruncDate, TruncDay, TruncMonth, TruncWeek
 
 from .models import Concept, DailySalt, Dictionary, MetadataSearchTrack, SearchTrack, UniqueVisit
@@ -73,7 +73,11 @@ def mäta_unikt_besök(request):
     user_agent = request.META.get('HTTP_USER_AGENT', '').lower()
     if not user_agent or any(marker in user_agent for marker in BOT_MARKERS):
         return
-    UniqueVisit.objects.get_or_create(date=date.today(), visitor_hash=besökare_hash(request))
+    UniqueVisit.objects.get_or_create(
+        date=date.today(),
+        visitor_hash=besökare_hash(request),
+        defaults={'country': besökare_land(request) or ''},
+    )
 
 def most_viewed_concepts(from_date, to_date, limit=50):
     """Return the most viewed concepts between two dates (inclusive) with view counts."""
@@ -107,15 +111,18 @@ def most_viewed_dictionaries(from_date, to_date):
     dictionaries = Dictionary.objects.in_bulk(list(totals))
     return [{'dictionary': dictionaries[pk], 'views': views} for pk, views in totals.most_common()]
 
-def views_per_country(from_date, to_date):
-    """Return (country code or None, views) between two dates (inclusive), most views first."""
+def visits_per_country(from_date, to_date):
+    """Return (country code or '' when unknown, unique visits) between two dates (inclusive), most first, unknown last.
 
-    return list(
-        MetadataSearchTrack.objects.filter(sök_timestamp__date__range=(from_date, to_date))
+    Visits recorded before UniqueVisit.country existed are left out.
+    """
+
+    rows = (
+        UniqueVisit.objects.filter(date__range=(from_date, to_date), country__isnull=False)
         .values_list('country')
-        .annotate(views=Count('id'))
-        .order_by('-views', F('country').asc(nulls_last=True))
+        .annotate(visits=Count('id'))
     )
+    return sorted(rows, key=lambda row: (-row[1], row[0] == '', row[0]))
 
 TRUNCATE = {'day': TruncDay, 'week': TruncWeek, 'month': TruncMonth}
 
