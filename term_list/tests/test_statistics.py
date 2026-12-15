@@ -18,7 +18,7 @@ from term_list.functions import (
     mäta_unikt_besök,
     unique_visits_over_time,
     views_over_time,
-    views_per_country,
+    visits_per_country,
 )
 from term_list.models import DailySalt, MetadataSearchTrack, UniqueVisit
 from term_list.tests.factories import ConceptFactory, DictionaryFactory
@@ -123,14 +123,27 @@ class TestVisitorCountry:
 
         assert besökare_land(request) is None
 
-    def test_views_per_country_most_first(self, concept):
-        """Views are counted per country, with unknown countries as None."""
-        log_view(concept.id, datetime(2026, 10, 1, 9, 0), country="SE")
-        log_view(concept.id, datetime(2026, 10, 1, 10, 0), country="SE")
-        log_view(concept.id, datetime(2026, 10, 1, 11, 0), country="NO")
-        log_view(concept.id, datetime(2026, 10, 1, 12, 0))
+    def test_visits_per_country_counts_visitors_not_views(self, concept):
+        """Several views by one visitor on one day count as one visit."""
+        for hour, viewed in zip((9, 10, 11), ConceptFactory.create_batch(3)):
+            log_view(viewed.id, datetime(2026, 10, 1, hour, 0), visitor_hash="a", country="SE")
+        log_view(concept.id, datetime(2026, 10, 1, 12, 0), visitor_hash="b", country="SE")
+        log_view(concept.id, datetime(2026, 10, 1, 13, 0), visitor_hash="c", country="NO")
 
-        result = views_per_country(date(2026, 10, 1), date(2026, 10, 1))
+        result = visits_per_country(date(2026, 10, 1), date(2026, 10, 1))
+
+        assert result == [("SE", 2), ("NO", 1)]
+
+    def test_visits_per_country_unknown_last_and_skips_rows_without_hash(self, concept):
+        """Unknown countries come last; views without a visitor hash are not counted."""
+        log_view(concept.id, datetime(2026, 10, 1, 9, 0), visitor_hash="a", country="SE")
+        log_view(concept.id, datetime(2026, 10, 1, 10, 0), visitor_hash="b", country="SE")
+        log_view(concept.id, datetime(2026, 10, 1, 11, 0), country="SE")
+        log_view(concept.id, datetime(2026, 10, 1, 12, 0), visitor_hash="c", country="NO")
+        log_view(concept.id, datetime(2026, 10, 1, 13, 0), visitor_hash="d")
+        log_view(concept.id, datetime(2026, 10, 1, 14, 0), visitor_hash="d")
+
+        result = visits_per_country(date(2026, 10, 1), date(2026, 10, 1))
 
         assert result == [("SE", 2), ("NO", 1), (None, 1)]
 
