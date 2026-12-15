@@ -5,10 +5,30 @@ through the workflow that depends on it).
 
 import pytest
 from django.core.exceptions import ValidationError
+from django.db import IntegrityError, transaction
 
-from term_list.tests.factories import AttributeFactory, AttributeValueFactory
+from term_list.tests.factories import (
+    AttributeFactory,
+    AttributeValueFactory,
+    ConceptFactory,
+)
 
 pytestmark = pytest.mark.django_db
+
+
+class TestConceptUuid:
+    def test_new_concepts_get_distinct_uuids(self):
+        """Saving a concept gives it a UUID without setting one, and each concept gets its own."""
+        first = ConceptFactory()
+        second = ConceptFactory()
+        assert first.uuid is not None
+        assert first.uuid != second.uuid
+
+    def test_duplicate_uuid_is_rejected(self):
+        """The database refuses a second concept with an existing UUID."""
+        existing = ConceptFactory()
+        with pytest.raises(IntegrityError), transaction.atomic():
+            ConceptFactory(uuid=existing.uuid)
 
 
 class TestAttributeValueSingleFieldRule:
