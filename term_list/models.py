@@ -195,6 +195,8 @@ class DailySalt(models.Model):
 class UniqueVisit(models.Model):
 
     """One row per visitor per day that loaded the main page.
+
+    country is null for visits recorded before the field existed.
     """
 
     class Meta:
@@ -205,6 +207,7 @@ class UniqueVisit(models.Model):
 
     date = models.DateField()
     visitor_hash = models.CharField(max_length=64)
+    country = models.CharField(max_length=2, null=True, blank=True)
 
 class ConfigurationOptions(models.Model):
 
