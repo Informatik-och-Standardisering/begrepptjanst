@@ -1,4 +1,5 @@
 
+import uuid
 from typing import TYPE_CHECKING, cast
 
 from django.contrib.auth.models import Group
@@ -243,6 +244,7 @@ class Concept(models.Model):
         verbose_name_plural = _('Begrepp')
         app_label = 'term_list'
 
+    uuid = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
     term = models.CharField(max_length=255)  # The word itself
     definition = models.TextField(null=True, blank=True)  # Primary definition
     status = models.CharField(max_length=15, null=True)

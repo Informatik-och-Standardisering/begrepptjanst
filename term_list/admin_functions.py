@@ -250,7 +250,7 @@ class ConceptFileImportMixin:
 
 
         # Get the static fields from the Concept model
-        concept_fields = [f.name for f in Concept._meta.get_fields() if f.name not in ['id', 'concept_fk']]
+        concept_fields = [f.name for f in Concept._meta.get_fields() if f.name not in ['id', 'uuid', 'concept_fk']]
 
         # Get the dynamic fields from the Attribute model for the selected dictionary
         attributes = Attribute.objects.filter(groups__in=groups).distinct()

@@ -614,7 +614,9 @@ class ConceptAdmin(
         "status_button",
         "changed_at",
         "list_dictionaries",
+        "uuid",
     ]
+    readonly_fields = ["uuid"]
     search_fields = (
         "term",
         "definition",
