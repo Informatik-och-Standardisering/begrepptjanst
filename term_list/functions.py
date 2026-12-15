@@ -107,14 +107,14 @@ def most_viewed_dictionaries(from_date, to_date):
     dictionaries = Dictionary.objects.in_bulk(list(totals))
     return [{'dictionary': dictionaries[pk], 'views': views} for pk, views in totals.most_common()]
 
-def visits_per_country(from_date, to_date):
-    """Return (country code or None, unique visits) between two dates (inclusive), most visits first."""
+def views_per_country(from_date, to_date):
+    """Return (country code or None, views) between two dates (inclusive), most views first."""
 
     return list(
         MetadataSearchTrack.objects.filter(sök_timestamp__date__range=(from_date, to_date))
         .values_list('country')
-        .annotate(visits=Count('visitor_hash', distinct=True))
-        .order_by('-visits', F('country').asc(nulls_last=True))
+        .annotate(views=Count('id'))
+        .order_by('-views', F('country').asc(nulls_last=True))
     )
 
 TRUNCATE = {'day': TruncDay, 'week': TruncWeek, 'month': TruncMonth}

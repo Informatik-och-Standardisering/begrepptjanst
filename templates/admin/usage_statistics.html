@@ -57,16 +57,16 @@
   </div>
 
   <div>
-    <h2>Unika besök per land</h2>
+    <h2>Visningar per land</h2>
     <table>
       <thead>
-        <tr><th>Land</th><th>Unika besök</th></tr>
+        <tr><th>Land</th><th>Visningar</th></tr>
       </thead>
       <tbody>
-      {% for country, visits in top_countries %}
-        <tr{% if forloop.counter > 10 %} class="extra-country" hidden{% endif %}><td>{{ country|default:"Okänt" }}</td><td>{{ visits }}</td></tr>
+      {% for country, views in top_countries %}
+        <tr{% if forloop.counter > 10 %} class="extra-country" hidden{% endif %}><td>{{ country|default:"Okänt" }}</td><td>{{ views }}</td></tr>
       {% empty %}
-        <tr><td colspan="2">Inga besök under perioden.</td></tr>
+        <tr><td colspan="2">Inga visningar under perioden.</td></tr>
       {% endfor %}
       </tbody>
     </table>
